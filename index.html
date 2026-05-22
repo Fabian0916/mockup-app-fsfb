@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FSFB · Experiencia al Paciente</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;0,9..40,900;1,9..40,300&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --azul-deep: #001F5B;
+  --azul-mid: #003087;
+  --azul-brand: #0055CC;
+  --azul-light: #3B82F6;
+  --verde: #059669;
+  --verde-light: #10B981;
+  --naranja: #EA580C;
+  --naranja-light: #FB923C;
+  --amarillo: #D97706;
+  --bg: #F0F4FF;
+  --card: #FFFFFF;
+  --surface: #EEF2FF;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #94A3B8;
+  --border: #E2E8F0;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md: 0 4px 16px rgba(0,31,91,.10);
+  --shadow-lg: 0 12px 40px rgba(0,31,91,.16);
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: #0A1628;
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+
+/* ── OUTER LAYOUT ── */
+.stage {
+  display: flex;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+/* ── SIDEBAR NAV ── */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 60px;
+}
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all .25s;
+  color: rgba(255,255,255,.35);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.sidebar-item:hover { color: rgba(255,255,255,.7); background: rgba(255,255,255,.05); }
+.sidebar-item.active { color: #fff; background: rgba(59,130,246,.18); border-color: rgba(59,130,246,.3); }
+.sidebar-item .s-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; flex-shrink: 0;
+}
+.sidebar-item.active .s-num { background: var(--azul-brand); }
+.sidebar-item.done .s-num { background: var(--verde); color: #fff; }
+.sidebar-item.done { color: rgba(255,255,255,.5); }
+
+/* ── DEVICE FRAME ── */
+.device-wrap { position: relative; }
+.device {
+  width: 390px;
+  background: var(--bg);
+  border-radius: 44px;
+  box-shadow: 0 0 0 10px #1a1a2e, 0 0 0 12px #2a2a3e, 0 40px 80px rgba(0,0,0,.6);
+  overflow: hidden;
+  position: relative;
+}
+.status-bar {
+  background: white;
+  padding: 14px 24px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.status-time { font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.status-icons { display: flex; gap: 4px; align-items: center; color: var(--text-primary); font-size: 12px; }
+
+/* ── SCREEN ── */
+.screen {
+  height: 780px;
+  overflow: hidden;
+  position: relative;
+  background: var(--bg);
+}
+.pantalla {
+  position: absolute; inset: 0;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+.pantalla.active { display: flex; animation: slideIn .35s cubic-bezier(.4,0,.2,1); }
+@keyframes slideIn { from { opacity:0; transform: translateX(18px); } to { opacity:1; transform: translateX(0); } }
+
+/* ── SCROLLABLE CONTENT ── */
+.scroll-zone {
+  flex: 1;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+}
+.scroll-zone::-webkit-scrollbar { display: none; }
+
+/* ── TOP HEADER ── */
+.topbar {
+  background: white;
+  padding: 16px 20px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.topbar-back {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: var(--azul-brand); flex-shrink: 0;
+  transition: background .2s;
+}
+.topbar-back:hover { background: var(--border); }
+.topbar-info { flex: 1; }
+.topbar-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+.topbar-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+.topbar-step {
+  background: var(--azul-brand);
+  color: white;
+  font-size: 10px; font-weight: 700;
+  padding: 4px 10px; border-radius: 20px;
+}
+
+/* ── PROGRESS ── */
+.prog-wrap { background: white; padding: 0 20px 14px; flex-shrink: 0; }
+.prog-track { height: 4px; background: var(--border); border-radius: 2px; }
+.prog-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--azul-brand), var(--azul-light)); transition: width .5s ease; }
+.prog-labels { display: flex; justify-content: space-between; margin-top: 6px; }
+.prog-label { font-size: 9px; color: var(--text-muted); font-weight: 500; }
+
+/* ── PADDING WRAPPER ── */
+.pad { padding: 16px 20px; }
+
+/* ── SECTION ── */
+.section-head { margin-bottom: 14px; }
+.section-head h2 { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--text-primary); line-height: 1.1; margin-bottom: 3px; }
+.section-head p { font-size: 12px; color: var(--text-muted); }
+
+/* ── CARDS ── */
+.card {
+  background: var(--card);
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  padding: 16px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
+}
+.card-title { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px; }
+
+/* ── INPUT ── */
+.field {
+  border: 1.5px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 11px 14px;
+  display: flex; align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  background: white;
+  transition: border-color .2s;
+  cursor: text;
+}
+.field.active { border-color: var(--azul-brand); box-shadow: 0 0 0 3px rgba(0,85,204,.08); }
+.field.filled { border-color: var(--border); background: var(--surface); }
+.field-icon { font-size: 15px; flex-shrink: 0; }
+.field-body { flex: 1; }
+.field-label { font-size: 9px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .6px; }
+.field-value { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-top: 1px; }
+.field-placeholder { font-size: 13px; color: var(--text-muted); }
+.field-action { font-size: 13px; color: var(--azul-brand); }
+
+/* ── CHIPS ── */
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  padding: 7px 13px; border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+  cursor: pointer; transition: all .2s;
+  border: 1.5px solid var(--border);
+  color: var(--text-secondary);
+  background: white;
+  user-select: none;
+}
+.chip:hover { border-color: var(--azul-light); color: var(--azul-brand); }
+.chip.on { background: var(--azul-brand); border-color: var(--azul-brand); color: white; }
+.chip.on-g { background: var(--verde); border-color: var(--verde); color: white; }
+
+/* ── PROFILE CARD ── */
+.profile-banner {
+  background: linear-gradient(135deg, var(--azul-deep), var(--azul-brand));
+  border-radius: var(--r-md);
+  padding: 18px;
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 10px;
+}
+.avatar {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: rgba(255,255,255,.2);
+  border: 2.5px solid rgba(255,255,255,.35);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.profile-name { font-size: 15px; font-weight: 700; color: white; }
+.profile-role { font-size: 11px; color: rgba(255,255,255,.65); margin-top: 2px; }
+.profile-code {
+  display: inline-flex; align-items: center; gap: 4px;
+  margin-top: 6px;
+  background: rgba(255,255,255,.15);
+  padding: 3px 9px; border-radius: 6px;
+  font-size: 11px; font-weight: 700; color: #93C5FD;
+}
+
+/* ── TIME BADGE ── */
+.time-badge {
+  display: flex; align-items: center; gap: 10px;
+  background: #ECFDF5; border: 1px solid #A7F3D0;
+  border-radius: var(--r-sm); padding: 11px 14px;
+}
+.time-badge-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--verde); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.6;transform:scale(1.3)} }
+.time-badge-text { font-size: 12px; font-weight: 600; color: var(--verde); }
+.time-badge-sub { font-size: 10px; color: #6EE7B7; }
+
+/* ── LOCATION PILL ── */
+.location-pill {
+  background: linear-gradient(135deg, #EEF2FF, #DBEAFE);
+  border: 1px solid #BFDBFE; border-radius: var(--r-md);
+  padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 10px;
+}
+.loc-icon-wrap {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: var(--azul-brand); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.loc-area { font-size: 14px; font-weight: 700; color: var(--azul-deep); }
+.loc-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.loc-check {
+  margin-left: auto; width: 26px; height: 26px;
+  background: var(--verde); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; color: white;
+}
+
+/* ── TIPO VISITA GRID ── */
+.tipo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tipo-card {
+  background: white; border: 1.5px solid var(--border);
+  border-radius: var(--r-md); padding: 16px 12px;
+  cursor: pointer; transition: all .22s;
+  text-align: center;
+}
+.tipo-card:hover { border-color: var(--azul-light); transform: translateY(-1px); }
+.tipo-card.sel { background: #EFF6FF; border-color: var(--azul-brand); box-shadow: 0 0 0 3px rgba(0,85,204,.08); }
+.tipo-icon { font-size: 28px; margin-bottom: 8px; }
+.tipo-label { font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+.tipo-card.sel .tipo-label { color: var(--azul-brand); }
+
+/* ── NECESIDADES GRID ── */
+.nec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nec-card {
+  background: white; border: 1.5px solid var(--border);
+  border-radius: var(--r-md); padding: 14px 12px;
+  cursor: pointer; transition: all .2s; position: relative;
+}
+.nec-card:hover { border-color: var(--azul-light); }
+.nec-card.sel { background: #EFF6FF; border-color: var(--azul-brand); }
+.nec-card .nec-check {
+  position: absolute; top: 8px; right: 8px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--border); display: flex; align-items: center;
+  justify-content: center; font-size: 9px; color: transparent;
+  transition: all .2s;
+}
+.nec-card.sel .nec-check { background: var(--azul-brand); color: white; }
+.nec-icon { font-size: 24px; margin-bottom: 6px; }
+.nec-title { font-size: 10px; font-weight: 700; color: var(--text-secondary); line-height: 1.3; }
+.nec-card.sel .nec-title { color: var(--azul-deep); }
+
+/* ── SELECCION COUNTER ── */
+.sel-counter {
+  background: #EFF6FF; border: 1px solid #BFDBFE;
+  border-radius: 10px; padding: 11px 14px;
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 4px;
+}
+.sel-num { font-size: 20px; font-weight: 900; color: var(--azul-brand); }
+.sel-text { font-size: 11px; color: var(--text-secondary); }
+
+/* ── ESTADO ITEMS ── */
+.estado-card {
+  background: white; border: 1.5px solid var(--border);
+  border-radius: var(--r-md); padding: 14px;
+  margin-bottom: 8px; overflow: hidden;
+  transition: border-color .2s;
+}
+.estado-card.done-s { border-color: #A7F3D0; background: #F0FDF9; }
+.estado-card.pend-s { border-color: #FED7AA; background: #FFF7ED; }
+.estado-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.estado-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.done-s .estado-dot { background: var(--verde); }
+.pend-s .estado-dot { background: var(--naranja); }
+.estado-name { font-size: 12px; font-weight: 700; color: var(--text-primary); flex: 1; }
+.toggle-pair { display: flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+.tgl { padding: 5px 11px; font-size: 10px; font-weight: 700; cursor: pointer; border: none; background: white; color: var(--text-muted); transition: all .15s; }
+.tgl-si.on { background: var(--verde); color: white; }
+.tgl-no.on { background: var(--naranja); color: white; }
+.estado-det { font-size: 10px; color: var(--text-muted); padding-top: 6px; border-top: 1px solid rgba(0,0,0,.04); }
+.done-s .estado-det { color: var(--verde); }
+.pend-s .estado-det { color: var(--naranja); }
+.pending-fields { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.pending-fields .field { margin-bottom: 0; }
+
+/* ── TEXTAREA ── */
+.textarea-field {
+  border: 1.5px solid var(--border); border-radius: var(--r-sm);
+  padding: 12px 14px; width: 100%; resize: none;
+  font-family: 'DM Sans', sans-serif; font-size: 12px;
+  color: var(--text-primary); background: white;
+  min-height: 72px; line-height: 1.5;
+}
+.textarea-field:focus { outline: none; border-color: var(--azul-brand); }
+
+/* ── SUMMARY ── */
+.summary-row {
+  display: flex; justify-content: space-between;
+  align-items: center; padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+.summary-row:last-child { border-bottom: none; }
+.s-lbl { font-size: 11px; color: var(--text-muted); }
+.s-val { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+
+/* ── BADGES ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: 6px;
+  font-size: 10px; font-weight: 700;
+}
+.badge-blue { background: #DBEAFE; color: var(--azul-brand); }
+.badge-green { background: #D1FAE5; color: var(--verde); }
+.badge-orange { background: #FED7AA; color: var(--naranja); }
+
+/* ── TIMER WIDGET ── */
+.timer-widget {
+  background: linear-gradient(135deg, var(--azul-deep), var(--azul-brand));
+  border-radius: var(--r-md); padding: 20px;
+  text-align: center; margin-bottom: 10px;
+}
+.timer-num { font-family: 'DM Serif Display', serif; font-size: 48px; color: white; line-height: 1; }
+.timer-label { font-size: 11px; color: rgba(255,255,255,.6); margin-top: 4px; }
+.timer-sub { font-size: 10px; color: rgba(255,255,255,.4); margin-top: 6px; }
+
+/* ── NOTIF BANNER ── */
+.notif-banner {
+  background: #EFF6FF; border: 1px solid #BFDBFE;
+  border-radius: var(--r-sm); padding: 11px 14px;
+  display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+}
+.notif-banner .nb-icon { font-size: 18px; flex-shrink: 0; }
+.notif-banner .nb-text { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
+.notif-banner .nb-text strong { color: var(--azul-brand); }
+
+/* ── BUTTONS ── */
+.btn {
+  width: 100%; padding: 15px;
+  border-radius: var(--r-md); border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary {
+  background: var(--azul-brand); color: white;
+  box-shadow: 0 4px 14px rgba(0,85,204,.3);
+}
+.btn-primary:hover { background: #004BB8; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,85,204,.4); }
+.btn-success {
+  background: var(--verde); color: white;
+  box-shadow: 0 4px 14px rgba(5,150,105,.3);
+}
+.btn-ghost {
+  background: white; color: var(--text-secondary);
+  border: 1.5px solid var(--border);
+}
+.btn-ghost:hover { border-color: var(--azul-light); color: var(--azul-brand); }
+
+/* ── BOTTOM BAR ── */
+.bottombar {
+  background: white; border-top: 1px solid var(--border);
+  padding: 14px 20px 20px;
+  display: flex; gap: 10px; flex-shrink: 0;
+}
+
+/* ══════════════════════════════════════
+   PANTALLA 1 — BIENVENIDA
+══════════════════════════════════════ */
+.welcome-screen {
+  background: linear-gradient(170deg, var(--azul-deep) 0%, #001A45 45%, #021035 100%);
+  flex-direction: column; padding: 0;
+}
+.welcome-top {
+  flex: 1; display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  padding: 40px 28px 20px; text-align: center;
+}
+.brand-mark {
+  width: 88px; height: 88px;
+  background: white;
+  border-radius: 28px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 22px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.3);
+}
+.brand-mark-inner {
+  display: flex; flex-direction: column; align-items: center;
+}
+.bm-fsfb { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--azul-deep); font-weight: 400; letter-spacing: -1px; }
+.bm-line { width: 32px; height: 2px; background: var(--azul-brand); margin: 2px 0; }
+.bm-sub { font-size: 7px; color: var(--text-muted); letter-spacing: .5px; font-weight: 600; }
+.w-title { font-family: 'DM Serif Display', serif; font-size: 30px; color: white; line-height: 1.1; margin-bottom: 10px; }
+.w-title em { color: #93C5FD; font-style: italic; }
+.w-desc { font-size: 13px; color: rgba(255,255,255,.55); line-height: 1.6; max-width: 280px; }
+.stats-row { display: flex; gap: 10px; margin: 24px 0 8px; width: 100%; }
+.stat-card {
+  flex: 1; background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.1);
+  border-radius: 14px; padding: 14px 10px; text-align: center;
+}
+.stat-card .sn { font-family: 'DM Serif Display', serif; font-size: 26px; color: #93C5FD; }
+.stat-card .sl { font-size: 9px; color: rgba(255,255,255,.4); margin-top: 2px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+.welcome-bottom { padding: 0 24px 36px; }
+.pendientes-strip {
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1);
+  border-radius: 12px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 10px; margin-bottom: 14px;
+}
+.pend-dot { width: 8px; height: 8px; border-radius: 50%; background: #FB923C; flex-shrink: 0; animation: pulse 2s infinite; }
+.pend-text { font-size: 12px; color: rgba(255,255,255,.7); flex: 1; }
+.pend-count { font-size: 13px; font-weight: 900; color: #FB923C; }
+
+/* ══════════════════════════════════════
+   PANTALLA 7 — CONFIRMACIÓN
+══════════════════════════════════════ */
+.confirm-top {
+  background: linear-gradient(135deg, var(--verde), #34D399);
+  padding: 36px 20px 24px; text-align: center;
+}
+.confirm-circle {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: rgba(255,255,255,.2); border: 3px solid rgba(255,255,255,.5);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; margin: 0 auto 14px;
+  animation: popIn .4s cubic-bezier(.68,-0.55,.27,1.55);
+}
+@keyframes popIn { from{transform:scale(0)} to{transform:scale(1)} }
+.confirm-title { font-family: 'DM Serif Display', serif; font-size: 26px; color: white; margin-bottom: 4px; }
+.confirm-sub { font-size: 12px; color: rgba(255,255,255,.75); }
+
+/* ── HOME INDICATOR ── */
+.home-ind { background: var(--bg); padding: 8px; display: flex; justify-content: center; }
+.home-bar { width: 120px; height: 4px; background: rgba(0,0,0,.2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div style="color:rgba(255,255,255,.3);font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:0 14px;margin-bottom:4px">Pantallas</div>
+  <div class="sidebar-item active" data-p="0"><div class="s-num">1</div>Bienvenida</div>
+  <div class="sidebar-item" data-p="1"><div class="s-num">2</div>Identificación</div>
+  <div class="sidebar-item" data-p="2"><div class="s-num">3</div>Ubicación</div>
+  <div class="sidebar-item" data-p="3"><div class="s-num">4</div>Datos Paciente</div>
+  <div class="sidebar-item" data-p="4"><div class="s-num">5</div>Necesidades</div>
+  <div class="sidebar-item" data-p="5"><div class="s-num">6</div>Estado & Cierre</div>
+  <div class="sidebar-item" data-p="6"><div class="s-num">7</div>Confirmación</div>
+  <div style="margin-top:20px;padding:0 14px;">
+    <div style="height:1px;background:rgba(255,255,255,.08);margin-bottom:16px"></div>
+    <div style="color:rgba(255,255,255,.25);font-size:10px;line-height:1.6">
+      Mockup interactivo<br>APP Experiencia Paciente<br><strong style="color:rgba(255,255,255,.4)">FSFB · 2024</strong>
+    </div>
+  </div>
+</div>
+
+<!-- DEVICE -->
+<div class="device-wrap">
+<div class="device">
+  <div class="status-bar">
+    <span class="status-time">14:34</span>
+    <div class="status-icons">📶 📡 🔋</div>
+  </div>
+  <div class="screen">
+
+    <!-- ═══════════════════════════ P1: BIENVENIDA ═══════════════════════════ -->
+    <div class="pantalla welcome-screen active" id="p0">
+      <div class="welcome-top">
+        <div class="brand-mark">
+          <div class="brand-mark-inner">
+            <div class="bm-fsfb">FSFB</div>
+            <div class="bm-line"></div>
+            <div class="bm-sub">Fundación Santa Fe</div>
+          </div>
+        </div>
+        <div class="w-title">Experiencia al<br><em>Paciente</em></div>
+        <div class="w-desc">Registra atenciones y gestiona necesidades en tiempo real desde cualquier lugar.</div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="sn">248</div><div class="sl">Atenciones<br>este mes</div></div>
+          <div class="stat-card"><div class="sn">94%</div><div class="sl">Tasa de<br>resolución</div></div>
+          <div class="stat-card"><div class="sn">33'</div><div class="sl">Tiempo<br>promedio</div></div>
+        </div>
+      </div>
+      <div class="welcome-bottom">
+        <div class="pendientes-strip">
+          <div class="pend-dot"></div>
+          <div class="pend-text">Tienes pendientes sin cerrar</div>
+          <div class="pend-count">12 ›</div>
+        </div>
+        <button class="btn btn-primary" onclick="goTo(1)" style="margin-bottom:10px">
+          <span>＋</span> Iniciar nueva atención
+        </button>
+        <button class="btn btn-ghost" style="background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1);color:rgba(255,255,255,.6)" onclick="goTo(5)">
+          📋 Ver seguimiento
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════ P2: IDENTIFICACIÓN ═══════════════════════════ -->
+    <div class="pantalla" id="p1">
+      <div class="topbar">
+        <button class="topbar-back" onclick="goTo(0)">←</button>
+        <div class="topbar-info">
+          <div class="topbar-title">Identificación</div>
+          <div class="topbar-sub">¿Quién realiza la atención?</div>
+        </div>
+        <div class="topbar-step">1 / 6</div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-track"><div class="prog-fill" style="width:16%"></div></div>
+        <div class="prog-labels">
+          <span class="prog-label" style="color:var(--azul-brand);font-weight:700">● Aliado</span>
+          <span class="prog-label">Ubicación</span>
+          <span class="prog-label">Paciente</span>
+          <span class="prog-label">Necesidades</span>
+          <span class="prog-label">Cierre</span>
+        </div>
+      </div>
+      <div class="scroll-zone">
+        <div class="pad">
+          <div class="section-head">
+            <h2>Hola, aliado</h2>
+            <p>Ingresa tu código o busca tu nombre para continuar</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🔍 Código FSFB</div>
+            <div class="field active">
+              <span class="field-icon">🪪</span>
+              <div class="field-body">
+                <div class="field-label">Código aliado</div>
+                <div class="field-value">ALI-2847</div>
+              </div>
+              <span class="field-action">✕</span>
+            </div>
+            <div class="profile-banner">
+              <div class="avatar">👩‍⚕️</div>
+              <div>
+                <div class="profile-name">María Rodríguez</div>
+                <div class="profile-role">Trabajo Social · Aliada en Experiencia</div>
+                <div class="profile-code">✓ ALI-2847 · Activo</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Turno de trabajo</div>
+            <div class="chips">
+              <div class="chip">🌅 Mañana</div>
+              <div class="chip on">🌇 Tarde</div>
+              <div class="chip">🌙 Noche</div>
+              <div class="chip">⚡ Intermedio</div>
+              <div class="chip">📅 Fin semana</div>
+            </div>
+          </div>
+
+          <div class="time-badge">
+            <div class="time-badge-dot"></div>
+            <div>
+              <div class="time-badge-text">Hora de inicio registrada automáticamente</div>
+              <div class="time-badge-sub">Hoy · 2:34 PM · Bogotá</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bottombar">
+        <button class="btn btn-ghost" onclick="goTo(0)" style="width:auto;padding:15px 20px">←</button>
+        <button class="btn btn-primary" onclick="goTo(2)">Continuar →</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════ P3: UBICACIÓN ═══════════════════════════ -->
+    <div class="pantalla" id="p2">
+      <div class="topbar">
+        <button class="topbar-back" onclick="goTo(1)">←</button>
+        <div class="topbar-info">
+          <div class="topbar-title">Ubicación</div>
+          <div class="topbar-sub">¿Dónde realizas la atención?</div>
+        </div>
+        <div class="topbar-step">2 / 6</div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-track"><div class="prog-fill" style="width:33%"></div></div>
+        <div class="prog-labels">
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Aliado</span>
+          <span class="prog-label" style="color:var(--azul-brand);font-weight:700">● Ubicación</span>
+          <span class="prog-label">Paciente</span>
+          <span class="prog-label">Necesidades</span>
+          <span class="prog-label">Cierre</span>
+        </div>
+      </div>
+      <div class="scroll-zone">
+        <div class="pad">
+          <div class="section-head">
+            <h2>Localización</h2>
+            <p>Área, cama y tipo de sala de atención</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Área / Servicio</div>
+            <div class="chips">
+              <div class="chip on">🏥 Hospitalización</div>
+              <div class="chip">💊 UCI</div>
+              <div class="chip">🚑 Urgencias</div>
+              <div class="chip">🔬 Oncología</div>
+              <div class="chip">👶 Pediatría</div>
+              <div class="chip">🩺 Cirugía</div>
+              <div class="chip">🤰 Obstetricia</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Cama / Cubículo</div>
+            <div class="field active">
+              <span class="field-icon">🛏️</span>
+              <div class="field-body">
+                <div class="field-label">Ubicación específica</div>
+                <div class="field-value">Piso 4 — Cama 412-A</div>
+              </div>
+              <span class="field-action">✏️</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Tipo de sala</div>
+            <div class="chips">
+              <div class="chip on-g">🤝 Bienvenida</div>
+              <div class="chip">⏳ Espera</div>
+            </div>
+          </div>
+
+          <div class="location-pill">
+            <div class="loc-icon-wrap">📍</div>
+            <div>
+              <div class="loc-area">Hospitalización · Piso 4</div>
+              <div class="loc-sub">Cama 412-A · Sala de Bienvenida</div>
+            </div>
+            <div class="loc-check">✓</div>
+          </div>
+        </div>
+      </div>
+      <div class="bottombar">
+        <button class="btn btn-ghost" onclick="goTo(1)" style="width:auto;padding:15px 20px">←</button>
+        <button class="btn btn-primary" onclick="goTo(3)">Continuar →</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════ P4: DATOS PACIENTE ═══════════════════════════ -->
+    <div class="pantalla" id="p3">
+      <div class="topbar">
+        <button class="topbar-back" onclick="goTo(2)">←</button>
+        <div class="topbar-info">
+          <div class="topbar-title">Datos del Paciente</div>
+          <div class="topbar-sub">¿A quién atienes hoy?</div>
+        </div>
+        <div class="topbar-step">3 / 6</div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-track"><div class="prog-fill" style="width:50%"></div></div>
+        <div class="prog-labels">
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Aliado</span>
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Ubic.</span>
+          <span class="prog-label" style="color:var(--azul-brand);font-weight:700">● Paciente</span>
+          <span class="prog-label">Necesid.</span>
+          <span class="prog-label">Cierre</span>
+        </div>
+      </div>
+      <div class="scroll-zone">
+        <div class="pad">
+          <div class="section-head">
+            <h2>Beneficiario</h2>
+            <p>Información del paciente o acompañante</p>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Tipo de beneficiario</div>
+            <div class="chips" style="margin-bottom:0">
+              <div class="chip on">🛏️ Paciente</div>
+              <div class="chip">👨‍👩‍👧 Acompañante / Familiar</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Datos de identificación</div>
+            <div class="field active">
+              <span class="field-icon">👤</span>
+              <div class="field-body">
+                <div class="field-label">Nombre completo</div>
+                <div class="field-value">Carlos Alberto Méndez Ruiz</div>
+              </div>
+              <span class="field-action">✏️</span>
+            </div>
+            <div class="field filled">
+              <span class="field-icon">📋</span>
+              <div class="field-body">
+                <div class="field-label">Historia Clínica (HCL)</div>
+                <div class="field-value">HC-2024-08847</div>
+              </div>
+              <span class="field-action">🔍</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Tipo de visita</div>
+            <div class="tipo-grid">
+              <div class="tipo-card sel">
+                <div class="tipo-icon">🆕</div>
+                <div class="tipo-label">Paciente Nuevo</div>
+              </div>
+              <div class="tipo-card">
+                <div class="tipo-icon">🔄</div>
+                <div class="tipo-label">Seguimiento</div>
+              </div>
+              <div class="tipo-card">
+                <div class="tipo-icon">⭐</div>
+                <div class="tipo-label">Servicio Dedicado</div>
+              </div>
+              <div class="tipo-card">
+                <div class="tipo-icon">🔔</div>
+                <div class="tipo-label">Botón</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bottombar">
+        <button class="btn btn-ghost" onclick="goTo(2)" style="width:auto;padding:15px 20px">←</button>
+        <button class="btn btn-primary" onclick="goTo(4)">Continuar →</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════ P5: NECESIDADES ═══════════════════════════ -->
+    <div class="pantalla" id="p4">
+      <div class="topbar">
+        <button class="topbar-back" onclick="goTo(3)">←</button>
+        <div class="topbar-info">
+          <div class="topbar-title">Necesidades</div>
+          <div class="topbar-sub">Selecciona todas las identificadas</div>
+        </div>
+        <div class="topbar-step">4 / 6</div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-track"><div class="prog-fill" style="width:66%"></div></div>
+        <div class="prog-labels">
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Aliado</span>
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Ubic.</span>
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Paciente</span>
+          <span class="prog-label" style="color:var(--azul-brand);font-weight:700">● Necesid.</span>
+          <span class="prog-label">Cierre</span>
+        </div>
+      </div>
+      <div class="scroll-zone">
+        <div class="pad">
+          <div class="section-head">
+            <h2>Gestión de<br>necesidades</h2>
+            <p>Toca para seleccionar — puedes elegir varias</p>
+          </div>
+
+          <div class="nec-grid" id="necGrid">
+            <div class="nec-card sel" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">🏗️</div>
+              <div class="nec-title">Infraestructura</div>
+            </div>
+            <div class="nec-card sel" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">🍽️</div>
+              <div class="nec-title">Nutrición y alimentos</div>
+            </div>
+            <div class="nec-card" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">🛏️</div>
+              <div class="nec-title">Hotelería</div>
+            </div>
+            <div class="nec-card" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">⚕️</div>
+              <div class="nec-title">Área asistencial</div>
+            </div>
+            <div class="nec-card sel" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">🙏</div>
+              <div class="nec-title">Acompañ. espiritual</div>
+            </div>
+            <div class="nec-card" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">🐾</div>
+              <div class="nec-title">Mascotas</div>
+            </div>
+            <div class="nec-card" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">💚</div>
+              <div class="nec-title">Contención emocional</div>
+            </div>
+            <div class="nec-card" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">⏱️</div>
+              <div class="nec-title">Tiempos de espera</div>
+            </div>
+            <div class="nec-card" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">🗺️</div>
+              <div class="nec-title">Orientación / Trámites</div>
+            </div>
+            <div class="nec-card sel" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">📋</div>
+              <div class="nec-title">Entrega de resultados</div>
+            </div>
+            <div class="nec-card" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">📝</div>
+              <div class="nec-title">PQRSF Formal</div>
+            </div>
+            <div class="nec-card" data-nec>
+              <div class="nec-check">✓</div>
+              <div class="nec-icon">📚</div>
+              <div class="nec-title">Educación paciente</div>
+            </div>
+          </div>
+
+          <div class="sel-counter" id="selCounter" style="margin-top:12px">
+            <div class="sel-num" id="selNum">4</div>
+            <div class="sel-text">necesidades seleccionadas.<br>Continuarás a detallar cada una.</div>
+          </div>
+        </div>
+      </div>
+      <div class="bottombar">
+        <button class="btn btn-ghost" onclick="goTo(3)" style="width:auto;padding:15px 20px">←</button>
+        <button class="btn btn-primary" onclick="goTo(5)">Continuar →</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════ P6: ESTADO Y CIERRE ═══════════════════════════ -->
+    <div class="pantalla" id="p5">
+      <div class="topbar">
+        <button class="topbar-back" onclick="goTo(4)">←</button>
+        <div class="topbar-info">
+          <div class="topbar-title">Estado y Cierre</div>
+          <div class="topbar-sub">¿Qué se resolvió? ¿Qué queda pendiente?</div>
+        </div>
+        <div class="topbar-step">5 / 6</div>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-track"><div class="prog-fill" style="width:83%"></div></div>
+        <div class="prog-labels">
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Aliado</span>
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Ubic.</span>
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Paciente</span>
+          <span class="prog-label" style="color:var(--verde);font-weight:700">✓ Necesid.</span>
+          <span class="prog-label" style="color:var(--azul-brand);font-weight:700">● Cierre</span>
+        </div>
+      </div>
+      <div class="scroll-zone">
+        <div class="pad">
+          <div class="section-head">
+            <h2>Resolución</h2>
+            <p>Marca el estado de cada necesidad identificada</p>
+          </div>
+
+          <!-- Necesidad 1: Infraestructura — REALIZADA -->
+          <div class="estado-card done-s">
+            <div class="estado-top">
+              <div class="estado-dot"></div>
+              <div class="estado-name">🏗️ Infraestructura</div>
+              <div class="toggle-pair">
+                <button class="tgl tgl-si on" onclick="toggleEstado(this,'si')">✓ SÍ</button>
+                <button class="tgl tgl-no" onclick="toggleEstado(this,'no')">✗ NO</button>
+              </div>
+            </div>
+            <div class="estado-det">Daño sanitario hab. 412 · Reportado a Mantenimiento</div>
+          </div>
+
+          <!-- Necesidad 2: Nutrición — PENDIENTE -->
+          <div class="estado-card pend-s">
+            <div class="estado-top">
+              <div class="estado-dot"></div>
+              <div class="estado-name">🍽️ Nutrición y alimentos</div>
+              <div class="toggle-pair">
+                <button class="tgl tgl-si" onclick="toggleEstado(this,'si')">✓ SÍ</button>
+                <button class="tgl tgl-no on" onclick="toggleEstado(this,'no')">✗ NO</button>
+              </div>
+            </div>
+            <div class="estado-det" style="margin-bottom:8px">⚠️ Quedó pendiente · Asigna responsable</div>
+            <div class="pending-fields">
+              <div class="field" style="margin-bottom:0">
+                <span class="field-icon">🏢</span>
+                <div class="field-body">
+                  <div class="field-label">Área responsable</div>
+                  <div class="field-value">Servicio de Nutrición</div>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <span class="field-icon">📅</span>
+                <div class="field-body">
+                  <div class="field-label">Fecha compromiso</div>
+                  <div class="field-value">Hoy · 5:00 PM</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Necesidad 3: Espiritual — REALIZADA -->
+          <div class="estado-card done-s">
+            <div class="estado-top">
+              <div class="estado-dot"></div>
+              <div class="estado-name">🙏 Acompañ. espiritual</div>
+              <div class="toggle-pair">
+                <button class="tgl tgl-si on" onclick="toggleEstado(this,'si')">✓ SÍ</button>
+                <button class="tgl tgl-no" onclick="toggleEstado(this,'no')">✗ NO</button>
+              </div>
+            </div>
+            <div class="estado-det">Visita del líder espiritual coordinada</div>
+          </div>
+
+          <!-- Necesidad 4: Resultados — PENDIENTE -->
+          <div class="estado-card pend-s">
+            <div class="estado-top">
+              <div class="estado-dot"></div>
+              <div class="estado-name">📋 Entrega de resultados</div>
+              <div class="toggle-pair">
+                <button class="tgl tgl-si" onclick="toggleEstado(this,'si')">✓ SÍ</button>
+                <button class="tgl tgl-no on" onclick="toggleEstado(this,'no')">✗ NO</button>
+              </div>
+            </div>
+            <div class="estado-det" style="margin-bottom:8px">⚠️ Pendiente con Laboratorio</div>
+            <div class="pending-fields">
+              <div class="field" style="margin-bottom:0">
+                <span class="field-icon">🏢</span>
+                <div class="field-body">
+                  <div class="field-label">Área responsable</div>
+                  <div class="field-value">Laboratorio Clínico</div>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <span class="field-icon">📅</span>
+                <div class="field-body">
+                  <div class="field-label">Fecha compromiso</div>
+                  <div class="field-value">Mañana · 8:00 AM</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:4px">
+            <div class="card-title">📝 Observaciones generales</div>
+            <textarea class="textarea-field">Paciente solicita información sobre procedimiento del día siguiente. Familia presente, orientados sobre derechos y deberes. Se entregó kit de aseo.</textarea>
+          </div>
+        </div>
+      </div>
+      <div class="bottombar">
+        <button class="btn btn-ghost" onclick="goTo(4)" style="width:auto;padding:15px 20px">←</button>
+        <button class="btn btn-success" onclick="goTo(6)">💾 Guardar atención</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════ P7: CONFIRMACIÓN ═══════════════════════════ -->
+    <div class="pantalla" id="p6">
+      <div class="confirm-top">
+        <div class="confirm-circle">✓</div>
+        <div class="confirm-title">¡Atención guardada!</div>
+        <div class="confirm-sub">Reg. #AT-20241105-0312 · Hoy 3:07 PM</div>
+      </div>
+      <div class="scroll-zone">
+        <div class="pad">
+          <div class="timer-widget">
+            <div class="timer-num">33'</div>
+            <div class="timer-label">Tiempo total de atención</div>
+            <div class="timer-sub">2:34 PM → 3:07 PM · Turno tarde</div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Resumen de la atención</div>
+            <div class="summary-row">
+              <span class="s-lbl">Aliado</span>
+              <span class="s-val">María Rodríguez</span>
+            </div>
+            <div class="summary-row">
+              <span class="s-lbl">Paciente</span>
+              <span class="s-val">Carlos Méndez · HC-08847</span>
+            </div>
+            <div class="summary-row">
+              <span class="s-lbl">Área</span>
+              <span class="s-val">Hospitalización P4 · 412-A</span>
+            </div>
+            <div class="summary-row">
+              <span class="s-lbl">Tipo visita</span>
+              <span class="s-val"><span class="badge badge-blue">Paciente nuevo</span></span>
+            </div>
+            <div class="summary-row">
+              <span class="s-lbl">Necesidades</span>
+              <span class="s-val">4 identificadas</span>
+            </div>
+            <div class="summary-row">
+              <span class="s-lbl">Realizadas</span>
+              <span class="s-val"><span class="badge badge-green">✓ 2 resueltas</span></span>
+            </div>
+            <div class="summary-row">
+              <span class="s-lbl">Pendientes</span>
+              <span class="s-val"><span class="badge badge-orange">⚡ 2 por cerrar</span></span>
+            </div>
+          </div>
+
+          <div class="notif-banner">
+            <div class="nb-icon">📧</div>
+            <div class="nb-text">Notificación enviada a <strong>Nutrición</strong> y <strong>Laboratorio</strong> automáticamente vía Power Automate.</div>
+          </div>
+          <div class="notif-banner" style="background:#FFF7ED;border-color:#FED7AA">
+            <div class="nb-icon">⚠️</div>
+            <div class="nb-text" style="color:var(--naranja)">2 pendientes activos. Se alertará a coordinación si no se cierran antes de la fecha compromiso.</div>
+          </div>
+
+          <button class="btn btn-primary" onclick="goTo(1)" style="margin-bottom:10px">＋ Nueva atención</button>
+          <button class="btn btn-ghost" onclick="goTo(0)">🏠 Ir al inicio</button>
+          <div style="height:16px"></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /screen -->
+  <div class="home-ind"><div class="home-bar"></div></div>
+</div><!-- /device -->
+</div><!-- /device-wrap -->
+
+<script>
+  let current = 0;
+  const total = 7;
+
+  function goTo(n) {
+    document.getElementById('p' + current).classList.remove('active');
+    document.getElementById('p' + n).classList.add('active');
+    // update sidebar
+    document.querySelectorAll('.sidebar-item').forEach((el, i) => {
+      el.classList.remove('active', 'done');
+      if (i < n) el.classList.add('done');
+      if (i === n) el.classList.add('active');
+    });
+    current = n;
+  }
+
+  // Sidebar clicks
+  document.querySelectorAll('.sidebar-item').forEach(el => {
+    el.addEventListener('click', () => goTo(+el.dataset.p));
+  });
+
+  // Chip toggle (single select)
+  document.querySelectorAll('.chips').forEach(group => {
+    group.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        group.querySelectorAll('.chip').forEach(c => c.classList.remove('on','on-g'));
+        chip.classList.add('on');
+      });
+    });
+  });
+
+  // Tipo visita
+  document.querySelectorAll('.tipo-card').forEach(card => {
+    card.addEventListener('click', () => {
+      card.closest('.tipo-grid').querySelectorAll('.tipo-card').forEach(c => c.classList.remove('sel'));
+      card.classList.add('sel');
+    });
+  });
+
+  // Necesidades multi-select
+  document.querySelectorAll('[data-nec]').forEach(card => {
+    card.addEventListener('click', () => {
+      card.classList.toggle('sel');
+      updateCounter();
+    });
+  });
+
+  function updateCounter() {
+    const n = document.querySelectorAll('[data-nec].sel').length;
+    document.getElementById('selNum').textContent = n;
+  }
+
+  // Toggle estado sí/no
+  window.toggleEstado = function(btn, tipo) {
+    const pair = btn.closest('.toggle-pair');
+    pair.querySelectorAll('.tgl').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    const card = btn.closest('.estado-card');
+    card.classList.remove('done-s','pend-s');
+    card.classList.add(tipo === 'si' ? 'done-s' : 'pend-s');
+  }
+</script>
+</body>
+</html>
